@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthChain DGH</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f4f8; }
+        .header { background: #1a73e8; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header-left h1 { font-size: 22px; }
+        .header-left p { font-size: 12px; opacity: 0.8; }
+        .header-right { text-align: right; }
+        .header-right .user-name { font-size: 14px; font-weight: bold; }
+        .header-right .user-role { font-size: 12px; opacity: 0.8; text-transform: capitalize; }
+        .logout-btn { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.5); padding: 6px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; margin-top: 5px; }
+        .logout-btn:hover { background: rgba(255,255,255,0.3); }
+        .tabs { display: flex; background: #1557b0; }
+        .tab { padding: 15px 25px; color: white; cursor: pointer; opacity: 0.7; font-size: 14px; }
+        .tab.active { opacity: 1; border-bottom: 3px solid white; }
+        .tab.hidden { display: none; }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .card { background: white; border-radius: 10px; padding: 25px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .card h2 { color: #1a73e8; margin-bottom: 20px; border-bottom: 2px solid #e8f0fe; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #333; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        .btn { background: #1a73e8; color: white; padding: 12px 25px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; width: 100%; margin-top: 10px; }
+        .btn:hover { background: #1557b0; }
+        .btn-green { background: #34a853; }
+        .btn-green:hover { background: #2d8f47; }
+        .btn-orange { background: #fb8c00; }
+        .btn-orange:hover { background: #e65100; }
+        .result { background: #e8f0fe; border-left: 4px solid #1a73e8; padding: 15px; border-radius: 5px; margin-top: 15px; display: none; }
+        .success { background: #e6f4ea; border-left: 4px solid #34a853; }
+        .error { background: #fce8e6; border-left: 4px solid #ea4335; }
+        .badge { display: inline-block; background: #34a853; color: white; padding: 3px 10px; border-radius: 20px; font-size: 12px; margin-left: 10px; }
+        .label { font-weight: bold; color: #1a73e8; }
+        .history-item { background: #f8f9fa; border-left: 3px solid #1a73e8; padding: 10px; margin: 5px 0; border-radius: 3px; font-size: 13px; }
+        .history-item.APPROVED { border-left-color: #34a853; }
+        .history-item.REJECTED { border-left-color: #ea4335; }
+        .history-item.SUBMITTED { border-left-color: #fb8c00; }
+        .history-item.MANUFACTURED { border-left-color: #34a853; }
+        .history-item.DELIVERED { border-left-color: #1a73e8; }
+        .welcome-card { background: linear-gradient(135deg, #1a73e8, #0d47a1); color: white; border-radius: 10px; padding: 20px 25px; margin-bottom: 20px; }
+        .welcome-card h3 { font-size: 18px; margin-bottom: 5px; }
+        .welcome-card p { opacity: 0.9; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>🏥 HealthChain DGH</h1>
+            <p>Delvis General Hospital — Windhoek, Namibia</p>
+        </div>
+        <div class="header-right">
+            <div class="user-name" id="userName">Loading...</div>
+            <div class="user-role" id="userRole"></div>
+            <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+            <button class="logout-btn" onclick="window.location.href='/explorer'" style="background:rgba(100,181,246,0.2);border-color:#64b5f6;color:#64b5f6">⛓️ Explorer</button>
+        </div>
+    </div>
+    <div class="tabs">
+        <div class="tab active" id="tab-patients" onclick="showTab('patients', this)">👤 Patients</div>
+        <div class="tab" id="tab-supply" onclick="showTab('supply', this)">💊 Supply Chain</div>
+        <div class="tab" id="tab-insurance" onclick="showTab('insurance', this)">📋 Insurance</div>
+        <div class="tab" id="tab-clinical" onclick="showTab('clinical', this)">🏥 Clinical Sessions</div>
+        <div class="tab" id="tab-referrals" onclick="showTab('referrals', this)">🔄 Referrals</div>
+        <div class="tab" id="tab-art" onclick="showTab('art', this)">🔒 ART/HIV</div>
+        <div class="tab" id="tab-consent" onclick="showTab('consent', this)">🔐 Consent &amp; QR</div>
+    </div>
+    <div class="container">
+        <div class="section active" id="patients">
+            <div class="welcome-card" id="welcomeCard">
+                <h3 id="welcomeMsg">Welcome!</h3>
+                <p id="welcomeSub">Loading your profile...</p>
+            </div>
+            <div class="card" id="addPatientCard">
+                <h2 onclick="toggleAddPatient()" style="cursor:pointer">➕ Add New Patient <span id="addPatientToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+                <div id="addPatientForm" style="display:none">
+                <div class="form-group"><label>Patient ID</label><input type="text" id="patientId" placeholder="e.g. P002"></div>
+                <div class="form-group"><label>Full Name</label><input type="text" id="name" placeholder="e.g. John Banda"></div>
+                <div class="form-group"><label>Date of Birth</label><input type="date" id="dob"></div>
+                <div class="form-group"><label>Blood Type</label><input type="text" id="bloodType" placeholder="e.g. O+"></div>
+                <div class="form-group"><label>Diagnosis</label><input type="text" id="diagnosis" placeholder="e.g. Hypertension"></div>
+                <button class="btn btn-green" onclick="addPatient()">Add to Blockchain</button>
+                <div class="result" id="addResult"></div>
+                </div>
+            </div>
+            <div class="card">
+                <h2>🔍 Search Patient Record</h2>
+                <div class="form-group"><label>Patient ID</label><input type="text" id="searchId" placeholder="e.g. P001"></div>
+                <button class="btn" onclick="searchPatient()">Search Blockchain</button>
+                <div class="result" id="searchResult"></div>
+            </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        </div>
+        <div class="section" id="supply">
+            <div class="card">
+                <h2>🔍 Track Medicine</h2>
+                <div class="form-group"><label>Medicine ID</label><input type="text" id="searchMedId" placeholder="e.g. MED001"></div>
+                <button class="btn" onclick="trackMedicine()">Track on Blockchain</button>
+                <div class="result" id="trackResult"></div>
+            </div>
+            <div class="card">
+                <h2 onclick="toggleSection('addMedicineForm', 'addMedicineToggle')" style="cursor:pointer">➕ Add New Medicine <span id="addMedicineToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="addMedicineForm" style="display:none">
+                <div class="form-group"><label>Medicine ID</label><input type="text" id="medId" placeholder="e.g. MED002"></div>
+                <div class="form-group"><label>Medicine Name</label><input type="text" id="medName" placeholder="e.g. Paracetamol"></div>
+                <div class="form-group"><label>Manufacturer</label><input type="text" id="manufacturer" placeholder="e.g. Namibia Pharma Ltd"></div>
+                <div class="form-group"><label>Quantity</label><input type="number" id="quantity" placeholder="e.g. 500"></div>
+                <div class="form-group"><label>Expiry Date</label><input type="date" id="expiryDate"></div>
+                <button class="btn btn-green" onclick="addMedicine()">Add to Blockchain</button>
+                <div class="result" id="addMedResult"></div>
+            </div></div>
+            <div class="card">
+                <h2 onclick="toggleSection('transferMedicineForm', 'transferMedicineToggle')" style="cursor:pointer">🚚 Transfer Medicine <span id="transferMedicineToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="transferMedicineForm" style="display:none">
+                <div class="form-group"><label>Medicine ID</label><input type="text" id="transferMedId" placeholder="e.g. MED001"></div>
+                <div class="form-group"><label>New Location</label><input type="text" id="location" placeholder="e.g. DGH Pharmacy Ward 3"></div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="transferStatus">
+                        <option value="IN_WAREHOUSE">In Warehouse</option>
+                        <option value="IN_TRANSIT">In Transit</option>
+                        <option value="DELIVERED">Delivered</option>
+                        <option value="DISPENSED">Dispensed to Patient</option>
+                    </select>
+                </div>
+                <button class="btn btn-orange" onclick="transferMedicine()">Update on Blockchain</button>
+                <div class="result" id="transferResult"></div>
+            </div></div>
+        </div>
+        <div class="section" id="insurance">
+            <div class="card">
+                <h2>🔍 Check Claim Status</h2>
+                <div class="form-group"><label>Claim ID</label><input type="text" id="searchClaimId" placeholder="e.g. CLM001"></div>
+                <button class="btn" onclick="getClaim()">Search Blockchain</button>
+                <div class="result" id="claimResult"></div>
+            </div>
+            <div class="card">
+                <h2 onclick="toggleSection('submitClaimForm', 'submitClaimToggle')" style="cursor:pointer">📝 Submit Insurance Claim <span id="submitClaimToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="submitClaimForm" style="display:none">
+                <div class="form-group"><label>Claim ID</label><input type="text" id="claimId" placeholder="e.g. CLM002"></div>
+                <div class="form-group"><label>Patient ID</label><input type="text" id="claimPatientId" placeholder="e.g. P001"></div>
+                <div class="form-group"><label>Patient Name</label><input type="text" id="claimPatientName" placeholder="e.g. Delvis Marimbu"></div>
+                <div class="form-group"><label>Insurance Provider</label><input type="text" id="provider" placeholder="e.g. NAMLIFE"></div>
+                <div class="form-group"><label>Treatment</label><input type="text" id="treatment" placeholder="e.g. Surgery"></div>
+                <div class="form-group"><label>Amount (N$)</label><input type="number" id="amount" placeholder="e.g. 5000"></div>
+                <button class="btn btn-green" onclick="submitClaim()">Submit Claim</button>
+                <div class="result" id="submitClaimResult"></div>
+            </div>
+            </div>
+            <div class="card">
+                <h2 onclick="toggleSection('approveClaimForm', 'approveClaimToggle')" style="cursor:pointer">✅ Approve Claim <span id="approveClaimToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="approveClaimForm" style="display:none">
+                <div class="form-group"><label>Claim ID</label><input type="text" id="approveClaimId" placeholder="e.g. CLM001"></div>
+                <div class="form-group"><label>Approved By</label><input type="text" id="approvedBy" placeholder="e.g. Dr. Smith"></div>
+                <button class="btn btn-green" onclick="approveClaim()">Approve on Blockchain</button>
+                <div class="result" id="approveResult"></div>
+            </div></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let currentUser = null;
+
+        async function loadUser() {
+            try {
+                const res = await fetch('/me');
+                if (res.status === 401) {
+                    window.location.href = '/login.html';
+                    return;
+                }
+                currentUser = await res.json();
+                document.getElementById('userName').textContent = currentUser.name;
+                document.getElementById('userRole').textContent = currentUser.role + ' — ' + currentUser.department;
+                document.getElementById('welcomeMsg').textContent = 'Welcome back, ' + currentUser.name + '!';
+                document.getElementById('welcomeSub').textContent = 'You are logged in as ' + currentUser.role + ' in ' + currentUser.department + '. All actions are recorded on the blockchain.';
+                if (!currentUser.access.includes('supply')) {
+                    document.getElementById('tab-supply').classList.add('hidden');
+                }
+                if (!currentUser.access.includes('insurance')) {
+                    document.getElementById('tab-insurance').classList.add('hidden');
+                }
+            } catch(err) {
+                window.location.href = '/login.html';
+            }
+        }
+
+        async function logout() {
+            await fetch('/logout');
+            window.location.href = '/login.html';
+        }
+
+        function showTab(tab, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            el.classList.add('active');
+        }
+
+        async function searchPatient() {
+            const id = document.getElementById('searchId').value;
+            const result = document.getElementById('searchResult');
+            result.style.display = 'block';
+            result.className = 'result';
+            result.innerHTML = 'Searching blockchain...';
+            try {
+                const res = await fetch(`/patient/${id}`);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>
+                    <p><span class="label">Patient ID:</span> ${data.patientId} <span class="badge">✓ Verified</span></p>
+                    <p><span class="label">Name:</span> ${data.name}</p>
+                    <p><span class="label">Date of Birth:</span> ${data.dob}</p>
+                    <p><span class="label">Blood Type:</span> ${data.bloodType}</p>
+                    <p><span class="label">Diagnosis:</span> ${data.diagnosis}</p>
+                    <p><span class="label">Recorded:</span> ${new Date(data.createdAt).toLocaleString()}</p>`;
+            } catch(err) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>❌ ${err.message}`;
+            }
+        }
+
+        async function addPatient() {
+            const result = document.getElementById('addResult');
+            result.style.display = 'block';
+            result.className = 'result';
+            result.innerHTML = 'Adding to blockchain...';
+            const body = {
+                patientId: document.getElementById('patientId').value,
+                name: document.getElementById('name').value,
+                dob: document.getElementById('dob').value,
+                bloodType: document.getElementById('bloodType').value,
+                diagnosis: document.getElementById('diagnosis').value
+            };
+            try {
+                const res = await fetch('/patient', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                result.className = 'result success';
+                result.innerHTML = '✅ Patient successfully added to blockchain!';
+            } catch(err) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>❌ ${err.message}`;
+            }
+        }
+
+        async function trackMedicine() {
+            const id = document.getElementById('searchMedId').value;
+            const result = document.getElementById('trackResult');
+            result.style.display = 'block';
+            result.className = 'result';
+            result.innerHTML = 'Tracking on blockchain...';
+            try {
+                const res = await fetch(`/medicine/${id}`);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                const history = data.history.map(h => `
+                    <div class="history-item ${h.status}">
+                        📍 <strong>${h.status}</strong> — ${h.location} — ${new Date(h.timestamp).toLocaleString()}
+                    </div>`).join('');
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>
+                    <p><span class="label">Medicine ID:</span> ${data.medicineId} <span class="badge">✓ Verified</span></p>
+                    <p><span class="label">Name:</span> ${data.name}</p>
+                    <p><span class="label">Manufacturer:</span> ${data.manufacturer}</p>
+                    <p><span class="label">Quantity:</span> ${data.quantity}</p>
+                    <p><span class="label">Expiry:</span> ${data.expiryDate}</p>
+                    <p><span class="label">Status:</span> <strong>${data.status}</strong></p>
+                    <p><span class="label">Journey:</span></p>${history}`;
+            } catch(err) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>❌ ${err.message}`;
+            }
+        }
+
+        async function addMedicine() {
+            const result = document.getElementById('addMedResult');
+            result.style.display = 'block';
+            result.className = 'result';
+            result.innerHTML = 'Adding to blockchain...';
+            const body = {
+                medicineId: document.getElementById('medId').value,
+                name: document.getElementById('medName').value,
+                manufacturer: document.getElementById('manufacturer').value,
+                quantity: document.getElementById('quantity').value,
+                expiryDate: document.getElementById('expiryDate').value
+            };
+            try {
+                const res = await fetch('/medicine', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                result.className = 'result success';
+                result.innerHTML = '✅ Medicine added to blockchain!';
+            } catch(err) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>❌ ${err.message}`;
+            }
+        }
+
+        async function transferMedicine() {
+            const result = document.getElementById('transferResult');
+            result.style.display = 'block';
+            result.className = 'result';
+            result.innerHTML = 'Updating blockchain...';
+            const body = {
+                medicineId: document.getElementById('transferMedId').value,
+                location: document.getElementById('location').value,
+                status: document.getElementById('transferStatus').value
+            };
+            try {
+                const res = await fetch('/medicine/transfer', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                result.className = 'result success';
+                result.innerHTML = '✅ Transfer recorded on blockchain!';
+            } catch(err) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>❌ ${err.message}`;
+            }
+        }
+
+        async function getClaim() {
+            const id = document.getElementById('searchClaimId').value;
+            const result = document.getElementById('claimResult');
+            result.style.display = 'block';
+            result.className = 'result';
+            result.innerHTML = 'Searching blockchain...';
+            try {
+                const res = await fetch(`/claim/${id}`);
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                const statusColor = data.status === 'APPROVED' ? '#34a853' : data.status === 'REJECTED' ? '#ea4335' : '#fb8c00';
+                const history = data.history.map(h => `
+                    <div class="history-item ${h.status}">
+                        📋 <strong>${h.status}</strong> — ${new Date(h.timestamp).toLocaleString()} — ${h.note}
+                    </div>`).join('');
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>
+                    <p><span class="label">Claim ID:</span> ${data.claimId} <span class="badge">✓ Verified</span></p>
+                    <p><span class="label">Patient:</span> ${data.patientName}</p>
+                    <p><span class="label">Provider:</span> ${data.provider}</p>
+                    <p><span class="label">Treatment:</span> ${data.treatment}</p>
+                    <p><span class="label">Amount:</span> N$${data.amount}</p>
+                    <p><span class="label">Status:</span> <span style="color:${statusColor};font-weight:bold">${data.status}</span></p>
+                    ${data.approvedBy ? `<p><span class="label">Approved By:</span> ${data.approvedBy}</p>` : ''}
+                    <p><span class="label">History:</span></p>${history}`;
+            } catch(err) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>❌ ${err.message}`;
+            }
+        }
+
+        async function submitClaim() {
+            const result = document.getElementById('submitClaimResult');
+            result.style.display = 'block';
+            result.className = 'result';
+            result.innerHTML = 'Submitting to blockchain...';
+            const body = {
+                claimId: document.getElementById('claimId').value,
+                patientId: document.getElementById('claimPatientId').value,
+                patientName: document.getElementById('claimPatientName').value,
+                provider: document.getElementById('provider').value,
+                treatment: document.getElementById('treatment').value,
+                amount: document.getElementById('amount').value
+            };
+            try {
+                const res = await fetch('/claim', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                result.className = 'result success';
+                result.innerHTML = '✅ Claim submitted to blockchain!';
+            } catch(err) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>❌ ${err.message}`;
+            }
+        }
+
+        async function approveClaim() {
+            const result = document.getElementById('approveResult');
+            result.style.display = 'block';
+            result.className = 'result';
+            result.innerHTML = 'Approving on blockchain...';
+            const body = {
+                claimId: document.getElementById('approveClaimId').value,
+                approvedBy: document.getElementById('approvedBy').value
+            };
+            try {
+                const res = await fetch('/claim/approve', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                result.className = 'result success';
+                result.innerHTML = '✅ Claim approved on blockchain!';
+            } catch(err) {
+                result.className = 'result error';
+                result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>❌ ${err.message}`;
+            }
+        }
+
+        loadUser();
+    </script>
+</body>
+</html>
+<script>
+// Add clinical tab to existing page
+document.addEventListener('DOMContentLoaded', function() {
+    // Add clinical section dynamically
+    const container = document.querySelector('.container');
+    const clinicalSection = document.createElement('div');
+    clinicalSection.className = 'section';
+    clinicalSection.id = 'clinical';
+    clinicalSection.innerHTML = `
+        <div class="card">
+            <h2>🔍 View Patient Session</h2>
+            <div class="form-group"><label>Session ID</label><input type="text" id="searchSessionId" placeholder="e.g. SES001"></div>
+            <button class="btn" onclick="getSession()">View Session</button>
+            <div class="result" id="sessionResult"></div>
+        </div>
+        <div class="card">
+            <h2 onclick="toggleSection('openSessionForm', 'openSessionToggle')" style="cursor:pointer">➕ Open New Session <span id="openSessionToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="openSessionForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="newSessionId" placeholder="e.g. SES003"></div>
+            <div class="form-group"><label>Patient ID</label><input type="text" id="sessionPatientId" placeholder="e.g. P001"></div>
+            <div class="form-group"><label>Patient Name</label><input type="text" id="sessionPatientName" placeholder="e.g. Delvis Marimbu"></div>
+            <div class="form-group"><label>Date</label><input type="date" id="sessionDate"></div>
+            <button class="btn btn-green" onclick="createSession()">Open Session</button>
+            <div class="result" id="createSessionResult"></div>
+        </div>
+        <div class="card">
+            <h2 onclick="toggleSection('recordTriageForm', 'recordTriageToggle')" style="cursor:pointer">🩺 Record Triage <span id="recordTriageToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="recordTriageForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="triageSessionId" placeholder="e.g. SES001"></div>
+            <div class="form-group"><label>Temperature (°C)</label><input type="text" id="temperature" placeholder="e.g. 37.2"></div>
+            <div class="form-group"><label>Blood Pressure</label><input type="text" id="bloodPressure" placeholder="e.g. 120/80"></div>
+            <div class="form-group"><label>Pulse (bpm)</label><input type="text" id="pulse" placeholder="e.g. 72"></div>
+            <div class="form-group"><label>Weight (kg)</label><input type="text" id="weight" placeholder="e.g. 75"></div>
+            <div class="form-group"><label>Chief Complaint</label><input type="text" id="chiefComplaint" placeholder="e.g. Headache and dizziness"></div>
+            <div class="form-group">
+                <label>Urgency</label>
+                <select id="urgency">
+                    <option value="ROUTINE">Routine</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="EMERGENCY">Emergency</option>
+                </select>
+            </div>
+            <button class="btn btn-orange" onclick="recordTriage()">Record Triage</button>
+            <div class="result" id="triageResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('doctorConsultForm', 'doctorConsultToggle')" style="cursor:pointer">👨‍⚕️ Doctor Consultation <span id="doctorConsultToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="doctorConsultForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="consultSessionId" placeholder="e.g. SES001"></div>
+            <div class="form-group"><label>Examination Notes</label><input type="text" id="examinationNotes" placeholder="e.g. Patient appears alert..."></div>
+            <div class="form-group"><label>Diagnosis</label><input type="text" id="diagnosisNote" placeholder="e.g. Hypertension Stage 1"></div>
+            <div class="form-group"><label>Treatment Plan</label><input type="text" id="treatmentPlan" placeholder="e.g. Start antihypertensive therapy"></div>
+            <div class="form-group"><label>Follow Up Date</label><input type="date" id="consultFollowUp"></div>
+            <button class="btn btn-green" onclick="recordConsultation()">Record Consultation</button>
+            <div class="result" id="consultResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('addPrescriptionForm', 'addPrescriptionToggle')" style="cursor:pointer">💊 Add Prescription <span id="addPrescriptionToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="addPrescriptionForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="rxSessionId" placeholder="e.g. SES001"></div>
+            <div class="form-group"><label>Medicine</label><input type="text" id="rxMedicine" placeholder="e.g. Amlodipine"></div>
+            <div class="form-group"><label>Dosage</label><input type="text" id="rxDosage" placeholder="e.g. 5mg once daily"></div>
+            <div class="form-group"><label>Duration</label><input type="text" id="rxDuration" placeholder="e.g. 30 days"></div>
+            <div class="form-group"><label>Instructions</label><input type="text" id="rxInstructions" placeholder="e.g. Take with food"></div>
+            <button class="btn btn-green" onclick="addPrescription()">Add Prescription</button>
+            <div class="result" id="rxResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('labOrderForm', 'labOrderToggle')" style="cursor:pointer">🔬 Lab Order <span id="labOrderToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="labOrderForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="labSessionId" placeholder="e.g. SES001"></div>
+            <div class="form-group"><label>Test Name</label><input type="text" id="testName" placeholder="e.g. Full Blood Count"></div>
+            <div class="form-group">
+                <label>Urgency</label>
+                <select id="labUrgency">
+                    <option value="ROUTINE">Routine</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="STAT">STAT</option>
+                </select>
+            </div>
+            <button class="btn btn-orange" onclick="addLabOrder()">Order Lab Test</button>
+            <div class="result" id="labResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('dischargePatientForm', 'dischargePatientToggle')" style="cursor:pointer">📤 Discharge Patient <span id="dischargePatientToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="dischargePatientForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="dischargeSessionId" placeholder="e.g. SES001"></div>
+            <div class="form-group"><label>Condition at Discharge</label>
+                <select id="dischargeCondition">
+                    <option value="STABLE">Stable</option>
+                    <option value="IMPROVED">Improved</option>
+                    <option value="REFERRED">Referred</option>
+                    <option value="ADMITTED">Admitted</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Discharge Instructions</label><input type="text" id="dischargeInstructions" placeholder="e.g. Rest, take medication as prescribed"></div>
+            <div class="form-group"><label>Follow Up Date</label><input type="date" id="dischargeFollowUp"></div>
+            <div class="form-group"><label>Referral (if any)</label><input type="text" id="referral" placeholder="e.g. Cardiology or None"></div>
+            <button class="btn btn-red" onclick="dischargePatient()" style="background:#ea4335">Discharge Patient</button>
+            <div class="result" id="dischargeResult"></div>
+        </div></div>`;
+    container.appendChild(clinicalSection);
+});
+
+async function getSession() {
+    const id = document.getElementById('searchSessionId').value;
+    const result = document.getElementById('sessionResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Loading session from blockchain...';
+    try {
+        const res = await fetch('/session/' + id);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        const statusColor = data.status === 'DISCHARGED' ? '#34a853' : data.status === 'TRIAGE' ? '#fb8c00' : '#1a73e8';
+        const timeline = data.timeline.map(t => `
+            <div class="history-item">
+                <strong>${t.step}</strong> — ${t.by} — ${new Date(t.timestamp).toLocaleString()}
+                <br><small>${t.note}</small>
+            </div>`).join('');
+        const prescriptions = data.prescriptions.length > 0 ?
+            data.prescriptions.map(p => `<div class="history-item">💊 ${p.medicine} ${p.dosage} — ${p.duration} — Status: ${p.status}</div>`).join('') :
+            '<p style="color:#999">No prescriptions yet</p>';
+        const labOrders = data.labOrders.length > 0 ?
+            data.labOrders.map(l => `<div class="history-item">🔬 ${l.testName} — ${l.urgency} — Status: ${l.status}${l.results ? ' — Results: ' + l.results : ''}</div>`).join('') :
+            '<p style="color:#999">No lab orders yet</p>';
+        result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>
+            <p><span class="label">Session ID:</span> ${data.sessionId} <span class="badge">✓ Verified</span></p>
+            <p><span class="label">Patient:</span> ${data.patientName} (${data.patientId})</p>
+            <p><span class="label">Date:</span> ${data.date}</p>
+            <p><span class="label">Status:</span> <span style="color:${statusColor};font-weight:bold">${data.status}</span></p>
+            ${data.triage ? `<p><span class="label">Vitals:</span> Temp: ${data.triage.temperature}°C | BP: ${data.triage.bloodPressure} | Pulse: ${data.triage.pulse}bpm | Weight: ${data.triage.weight}kg</p>
+            <p><span class="label">Complaint:</span> ${data.triage.chiefComplaint}</p>` : ''}
+            ${data.consultation ? `<p><span class="label">Diagnosis:</span> ${data.consultation.diagnosis}</p>
+            <p><span class="label">Treatment:</span> ${data.consultation.treatmentPlan}</p>` : ''}
+            <p><span class="label">Prescriptions:</span></p>${prescriptions}
+            <p><span class="label">Lab Orders:</span></p>${labOrders}
+            ${data.discharge ? `<p><span class="label">Discharge:</span> ${data.discharge.conditionAtDischarge} — ${data.discharge.dischargeInstructions}</p>` : ''}
+            <p><span class="label">Timeline:</span></p>${timeline}`;
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function createSession() {
+    const result = document.getElementById('createSessionResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Creating session...';
+    const body = {
+        sessionId: document.getElementById('newSessionId').value,
+        patientId: document.getElementById('sessionPatientId').value,
+        patientName: document.getElementById('sessionPatientName').value,
+        date: document.getElementById('sessionDate').value
+    };
+    try {
+        const res = await fetch('/session', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Session created on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function recordTriage() {
+    const result = document.getElementById('triageResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Recording triage...';
+    const body = {
+        sessionId: document.getElementById('triageSessionId').value,
+        temperature: document.getElementById('temperature').value,
+        bloodPressure: document.getElementById('bloodPressure').value,
+        pulse: document.getElementById('pulse').value,
+        weight: document.getElementById('weight').value,
+        chiefComplaint: document.getElementById('chiefComplaint').value,
+        urgency: document.getElementById('urgency').value
+    };
+    try {
+        const res = await fetch('/session/triage', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Triage recorded on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function recordConsultation() {
+    const result = document.getElementById('consultResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Recording consultation...';
+    const body = {
+        sessionId: document.getElementById('consultSessionId').value,
+        examinationNotes: document.getElementById('examinationNotes').value,
+        diagnosis: document.getElementById('diagnosisNote').value,
+        treatmentPlan: document.getElementById('treatmentPlan').value,
+        followUpDate: document.getElementById('consultFollowUp').value
+    };
+    try {
+        const res = await fetch('/session/consultation', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Consultation recorded on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function addPrescription() {
+    const result = document.getElementById('rxResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Adding prescription...';
+    const body = {
+        sessionId: document.getElementById('rxSessionId').value,
+        medicine: document.getElementById('rxMedicine').value,
+        dosage: document.getElementById('rxDosage').value,
+        duration: document.getElementById('rxDuration').value,
+        instructions: document.getElementById('rxInstructions').value
+    };
+    try {
+        const res = await fetch('/session/prescription', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Prescription added to blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function addLabOrder() {
+    const result = document.getElementById('labResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Adding lab order...';
+    const body = {
+        sessionId: document.getElementById('labSessionId').value,
+        testName: document.getElementById('testName').value,
+        urgency: document.getElementById('labUrgency').value
+    };
+    try {
+        const res = await fetch('/session/lab', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Lab order added to blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function dischargePatient() {
+    const result = document.getElementById('dischargeResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Recording discharge...';
+    const body = {
+        sessionId: document.getElementById('dischargeSessionId').value,
+        conditionAtDischarge: document.getElementById('dischargeCondition').value,
+        dischargeInstructions: document.getElementById('dischargeInstructions').value,
+        followUpDate: document.getElementById('dischargeFollowUp').value,
+        referral: document.getElementById('referral').value
+    };
+    try {
+        const res = await fetch('/session/discharge', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Patient discharged on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.querySelector('.container');
+
+    // REFERRALS SECTION
+    const referralSection = document.createElement('div');
+    referralSection.className = 'section';
+    referralSection.id = 'referrals';
+    referralSection.innerHTML = `
+        <div class="card">
+            <h2>🔍 View Referral</h2>
+            <div class="form-group"><label>Referral ID</label><input type="text" id="searchRefId" placeholder="e.g. REF001"></div>
+            <button class="btn" onclick="getReferral()">Search Blockchain</button>
+            <div class="result" id="refSearchResult"></div>
+        </div>
+        <div class="card">
+            <h2 onclick="toggleSection('createGenRefForm', 'createGenRefToggle')" style="cursor:pointer">🔄 Create General Referral <span id="createGenRefToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="createGenRefForm" style="display:none">
+            <div class="form-group"><label>Referral ID</label><input type="text" id="refId" placeholder="e.g. REF002"></div>
+            <div class="form-group"><label>Patient ID</label><input type="text" id="refPatientId" placeholder="e.g. P001"></div>
+            <div class="form-group"><label>Patient Name</label><input type="text" id="refPatientName" placeholder="e.g. Delvis Marimbu"></div>
+            <div class="form-group"><label>Session ID</label><input type="text" id="refSessionId" placeholder="e.g. SES003"></div>
+            <div class="form-group">
+                <label>Referral Type</label>
+                <select id="refType">
+                    <option value="GENERAL">General</option>
+                    <option value="SPECIALIST">Specialist</option>
+                    <option value="EMERGENCY">Emergency</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Specialty</label>
+                <select id="refSpecialty">
+                    <option value="Cardiology">Cardiology</option>
+                    <option value="Neurology">Neurology</option>
+                    <option value="Orthopaedics">Orthopaedics</option>
+                    <option value="Gynaecology">Gynaecology</option>
+                    <option value="Paediatrics">Paediatrics</option>
+                    <option value="Psychiatry">Psychiatry</option>
+                    <option value="Ophthalmology">Ophthalmology</option>
+                    <option value="ENT">ENT</option>
+                    <option value="Dermatology">Dermatology</option>
+                    <option value="Surgery">Surgery</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Urgency</label>
+                <select id="refUrgency">
+                    <option value="ROUTINE">Routine</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="EMERGENCY">Emergency</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Clinical Notes</label><input type="text" id="refNotes" placeholder="Reason for referral"></div>
+            <button class="btn btn-green" onclick="createReferral()">Create Referral</button>
+            <div class="result" id="createRefResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('createSurgRefForm', 'createSurgRefToggle')" style="cursor:pointer">🏥 Create Surgical Referral <span id="createSurgRefToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="createSurgRefForm" style="display:none">
+            <div class="form-group"><label>Referral ID</label><input type="text" id="surgRefId" placeholder="e.g. SREF001"></div>
+            <div class="form-group"><label>Patient ID</label><input type="text" id="surgPatientId" placeholder="e.g. P001"></div>
+            <div class="form-group"><label>Patient Name</label><input type="text" id="surgPatientName" placeholder="e.g. Delvis Marimbu"></div>
+            <div class="form-group"><label>Session ID</label><input type="text" id="surgSessionId" placeholder="e.g. SES003"></div>
+            <div class="form-group"><label>Surgery Type</label><input type="text" id="surgType" placeholder="e.g. Appendectomy"></div>
+            <div class="form-group">
+                <label>Urgency</label>
+                <select id="surgUrgency">
+                    <option value="ELECTIVE">Elective</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="EMERGENCY">Emergency</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Pre-Op Notes</label><input type="text" id="surgPreOp" placeholder="Pre-operative notes"></div>
+            <div class="form-group">
+                <label>Anaesthesia Type</label>
+                <select id="surgAnaesthesia">
+                    <option value="GENERAL">General</option>
+                    <option value="SPINAL">Spinal</option>
+                    <option value="LOCAL">Local</option>
+                    <option value="SEDATION">Sedation</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Estimated Duration</label><input type="text" id="surgDuration" placeholder="e.g. 2 hours"></div>
+            <button class="btn btn-orange" onclick="createSurgicalReferral()">Create Surgical Referral</button>
+            <div class="result" id="surgRefResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('acceptRefForm', 'acceptRefToggle')" style="cursor:pointer">✅ Accept Referral <span id="acceptRefToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="acceptRefForm" style="display:none">
+            <div class="form-group"><label>Referral ID</label><input type="text" id="acceptRefId" placeholder="e.g. REF001"></div>
+            <div class="form-group"><label>Appointment Date</label><input type="date" id="appointmentDate"></div>
+            <button class="btn btn-green" onclick="acceptReferral()">Accept Referral</button>
+            <div class="result" id="acceptRefResult"></div>
+        </div></div>`;
+    container.appendChild(referralSection);
+
+    // ART SECTION
+    const artSection = document.createElement('div');
+    artSection.className = 'section';
+    artSection.id = 'art';
+    artSection.innerHTML = `
+        <div class="card" style="border-left: 4px solid #9c27b0;">
+            <h2>🔒 ART/HIV — Restricted Access</h2>
+            <p style="color:#9c27b0;font-size:13px">⚠️ This section is restricted to ART staff, treating doctors and pharmacists only. All access is logged on the blockchain.</p>
+        </div>
+        <div class="card">
+            <h2>🔍 View ART Session</h2>
+            <div class="form-group"><label>ART Session ID</label><input type="text" id="searchArtId" placeholder="e.g. ART001"></div>
+            <button class="btn" onclick="getARTSession()">View Session</button>
+            <div class="result" id="artSearchResult"></div>
+        </div>
+        <div class="card">
+            <h2 onclick="toggleSection('openARTForm', 'openARTToggle')" style="cursor:pointer">➕ Open ART Session <span id="openARTToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="openARTForm" style="display:none">
+            <div class="form-group"><label>ART Session ID</label><input type="text" id="artSessionId" placeholder="e.g. ART001"></div>
+            <div class="form-group"><label>Patient ID</label><input type="text" id="artPatientId" placeholder="e.g. P001"></div>
+            <div class="form-group"><label>Patient Name</label><input type="text" id="artPatientName" placeholder="e.g. Delvis Marimbu"></div>
+            <div class="form-group"><label>Date</label><input type="date" id="artDate"></div>
+            <div class="form-group"><label>Linked Clinical Session ID</label><input type="text" id="artClinicalSessionId" placeholder="e.g. SES003"></div>
+            <button class="btn btn-green" onclick="createARTSession()">Open ART Session</button>
+            <div class="result" id="createArtResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('artVitalsForm', 'artVitalsToggle')" style="cursor:pointer">🩺 Record ART Vitals <span id="artVitalsToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="artVitalsForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="artVitalsId" placeholder="e.g. ART001"></div>
+            <div class="form-group"><label>Weight (kg)</label><input type="text" id="artWeight" placeholder="e.g. 65"></div>
+            <div class="form-group"><label>Blood Pressure</label><input type="text" id="artBP" placeholder="e.g. 120/80"></div>
+            <div class="form-group"><label>Pulse</label><input type="text" id="artPulse" placeholder="e.g. 72"></div>
+            <div class="form-group"><label>Temperature</label><input type="text" id="artTemp" placeholder="e.g. 37.0"></div>
+            <button class="btn btn-orange" onclick="recordARTVitals()">Record Vitals</button>
+            <div class="result" id="artVitalsResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('artLabsForm', 'artLabsToggle')" style="cursor:pointer">🔬 Lab Results (CD4/Viral Load) <span id="artLabsToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="artLabsForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="artLabId" placeholder="e.g. ART001"></div>
+            <div class="form-group"><label>CD4 Count</label><input type="text" id="cd4Count" placeholder="e.g. 450"></div>
+            <div class="form-group"><label>Viral Load</label><input type="text" id="viralLoad" placeholder="e.g. Undetectable"></div>
+            <div class="form-group">
+                <label>WHO Stage</label>
+                <select id="whoStage">
+                    <option value="Stage 1">Stage 1</option>
+                    <option value="Stage 2">Stage 2</option>
+                    <option value="Stage 3">Stage 3</option>
+                    <option value="Stage 4">Stage 4</option>
+                </select>
+            </div>
+            <button class="btn btn-green" onclick="recordARTLabs()">Record Lab Results</button>
+            <div class="result" id="artLabResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('artRegimenForm', 'artRegimenToggle')" style="cursor:pointer">💊 ARV Regimen <span id="artRegimenToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="artRegimenForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="artRegimenId" placeholder="e.g. ART001"></div>
+            <div class="form-group"><label>Regimen</label><input type="text" id="arvRegimen" placeholder="e.g. TDF+3TC+DTG"></div>
+            <div class="form-group">
+                <label>Regimen Line</label>
+                <select id="regimenLine">
+                    <option value="First Line">First Line</option>
+                    <option value="Second Line">Second Line</option>
+                    <option value="Third Line">Third Line</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Start Date</label><input type="date" id="arvStartDate"></div>
+            <button class="btn btn-green" onclick="recordARVRegimen()">Record Regimen</button>
+            <div class="result" id="artRegimenResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('artAdherenceForm', 'artAdherenceToggle')" style="cursor:pointer">📊 Adherence <span id="artAdherenceToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="artAdherenceForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="artAdherenceId" placeholder="e.g. ART001"></div>
+            <div class="form-group">
+                <label>Adherence Level</label>
+                <select id="adherenceLevel">
+                    <option value="GOOD">Good (>95%)</option>
+                    <option value="FAIR">Fair (85-95%)</option>
+                    <option value="POOR">Poor (<85%)</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Missed Doses</label><input type="text" id="missedDoses" placeholder="e.g. 0"></div>
+            <div class="form-group"><label>Reason (if any)</label><input type="text" id="missedReason" placeholder="e.g. None"></div>
+            <button class="btn btn-orange" onclick="recordAdherence()">Record Adherence</button>
+            <div class="result" id="artAdherenceResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('artCounselForm', 'artCounselToggle')" style="cursor:pointer">💬 Counselling Notes <span id="artCounselToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="artCounselForm" style="display:none">
+            <div class="form-group"><label>Session ID</label><input type="text" id="artCounselId" placeholder="e.g. ART001"></div>
+            <div class="form-group">
+                <label>Counselling Type</label>
+                <select id="counsellingType">
+                    <option value="Adherence">Adherence</option>
+                    <option value="Disclosure">Disclosure</option>
+                    <option value="Prevention">Prevention</option>
+                    <option value="Nutrition">Nutrition</option>
+                    <option value="Mental Health">Mental Health</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Notes</label><input type="text" id="counselNotes" placeholder="Counselling notes"></div>
+            <div class="form-group"><label>Next Visit Date</label><input type="date" id="artNextVisit"></div>
+            <button class="btn btn-green" onclick="recordCounselling()">Complete Session</button>
+            <div class="result" id="artCounselResult"></div>
+        </div></div>`;
+    container.appendChild(artSection);
+
+    // CONSENT SECTION
+    const consentSection = document.createElement('div');
+    consentSection.className = 'section';
+    consentSection.id = 'consent';
+    consentSection.innerHTML = `
+        <div class="card" style="border-left: 4px solid #1a73e8;">
+            <h2>🔐 Patient Consent & Data Control</h2>
+            <p style="color:#555;font-size:13px">Patients control who can access their records. Every access is permanently logged on the blockchain.</p>
+        </div>
+        <div class="card">
+            <h2>🔍 View Patient Consent Record</h2>
+            <div class="form-group"><label>Patient ID</label><input type="text" id="consentPatientId" placeholder="e.g. P001"></div>
+            <button class="btn" onclick="getConsentRecord()">View Consent Record</button>
+            <div class="result" id="consentViewResult"></div>
+        </div>
+        <div class="card">
+            <h2 onclick="toggleSection('regConsentForm', 'regConsentToggle')" style="cursor:pointer">📱 Register Patient for Consent System <span id="regConsentToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="regConsentForm" style="display:none">
+            <p style="color:#555;font-size:13px;margin-bottom:15px">Generates a unique QR code for the patient to control their data access.</p>
+            <div class="form-group"><label>Patient ID</label><input type="text" id="regPatientId" placeholder="e.g. P001"></div>
+            <div class="form-group"><label>Patient Name</label><input type="text" id="regPatientName" placeholder="e.g. Delvis Marimbu"></div>
+            <div class="form-group"><label>Date of Birth</label><input type="date" id="regPatientDob"></div>
+            <button class="btn btn-green" onclick="registerConsent()">Register & Generate QR</button>
+            <div class="result" id="regConsentResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('grantAccessForm', 'grantAccessToggle')" style="cursor:pointer">✅ Grant Staff Access <span id="grantAccessToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="grantAccessForm" style="display:none">
+            <p style="color:#555;font-size:13px;margin-bottom:15px">Patient grants permanent access to a specific staff member.</p>
+            <div class="form-group"><label>Patient ID</label><input type="text" id="grantPatientId" placeholder="e.g. P001"></div>
+            <div class="form-group"><label>Staff Username</label><input type="text" id="grantStaffId" placeholder="e.g. drmarimbu"></div>
+            <div class="form-group"><label>Staff Name</label><input type="text" id="grantStaffName" placeholder="e.g. Dr. Delvis Marimbu"></div>
+            <div class="form-group"><label>Department</label><input type="text" id="grantDepartment" placeholder="e.g. General Medicine"></div>
+            <button class="btn btn-green" onclick="grantAccess()">Grant Access</button>
+            <div class="result" id="grantResult"></div>
+        </div></div>
+        <div class="card">
+            <h2 onclick="toggleSection('revokeAccessForm', 'revokeAccessToggle')" style="cursor:pointer">🚫 Revoke Staff Access <span id="revokeAccessToggle" style="float:right;font-size:14px;color:#1a73e8;font-weight:normal">▼ Expand</span></h2>
+<div id="revokeAccessForm" style="display:none">
+            <div class="form-group"><label>Patient ID</label><input type="text" id="revokePatientId" placeholder="e.g. P001"></div>
+            <div class="form-group"><label>Staff Username to Revoke</label><input type="text" id="revokeStaffId" placeholder="e.g. drmarimbu"></div>
+            <button class="btn btn-red" onclick="revokeAccess()" style="background:#ea4335">Revoke Access</button>
+            <div class="result" id="revokeResult"></div>
+        </div></div>`;
+    container.appendChild(consentSection);
+});
+
+// Referral Functions
+async function getReferral() {
+    const id = document.getElementById('searchRefId').value;
+    const result = document.getElementById('refSearchResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Searching blockchain...';
+    try {
+        const res = await fetch('/referral/' + id);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        const timeline = data.timeline.map(t => `
+            <div class="history-item">
+                <strong>${t.step}</strong> — ${t.by} — ${new Date(t.timestamp).toLocaleString()}
+                <br><small>${t.note}</small>
+            </div>`).join('');
+        const statusColor = data.status === 'COMPLETED' ? '#34a853' : data.status === 'ACCEPTED' ? '#1a73e8' : '#fb8c00';
+        result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>
+            <p><span class="label">Referral ID:</span> ${data.referralId} <span class="badge">✓ Verified</span></p>
+            <p><span class="label">Patient:</span> ${data.patientName}</p>
+            <p><span class="label">From:</span> ${data.fromDoctor} — ${data.fromDepartment}</p>
+            <p><span class="label">To:</span> ${data.toSpecialty}</p>
+            <p><span class="label">Type:</span> ${data.referralType}</p>
+            <p><span class="label">Urgency:</span> ${data.urgency}</p>
+            <p><span class="label">Status:</span> <span style="color:${statusColor};font-weight:bold">${data.status}</span></p>
+            <p><span class="label">Notes:</span> ${data.clinicalNotes || data.preOpNotes || ''}</p>
+            ${data.surgeryType ? `<p><span class="label">Surgery:</span> ${data.surgeryType}</p>` : ''}
+            <p><span class="label">Timeline:</span></p>${timeline}`;
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function createReferral() {
+    const result = document.getElementById('createRefResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Creating referral on blockchain...';
+    const body = {
+        referralId: document.getElementById('refId').value,
+        patientId: document.getElementById('refPatientId').value,
+        patientName: document.getElementById('refPatientName').value,
+        sessionId: document.getElementById('refSessionId').value,
+        referralType: document.getElementById('refType').value,
+        toSpecialty: document.getElementById('refSpecialty').value,
+        urgency: document.getElementById('refUrgency').value,
+        clinicalNotes: document.getElementById('refNotes').value
+    };
+    try {
+        const res = await fetch('/referral', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Referral created on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function createSurgicalReferral() {
+    const result = document.getElementById('surgRefResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Creating surgical referral...';
+    const body = {
+        referralId: document.getElementById('surgRefId').value,
+        patientId: document.getElementById('surgPatientId').value,
+        patientName: document.getElementById('surgPatientName').value,
+        sessionId: document.getElementById('surgSessionId').value,
+        surgeryType: document.getElementById('surgType').value,
+        urgency: document.getElementById('surgUrgency').value,
+        preOpNotes: document.getElementById('surgPreOp').value,
+        anaesthesiaType: document.getElementById('surgAnaesthesia').value,
+        estimatedDuration: document.getElementById('surgDuration').value
+    };
+    try {
+        const res = await fetch('/referral/surgical', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Surgical referral created on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function acceptReferral() {
+    const result = document.getElementById('acceptRefResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Accepting referral...';
+    const body = {
+        referralId: document.getElementById('acceptRefId').value,
+        appointmentDate: document.getElementById('appointmentDate').value
+    };
+    try {
+        const res = await fetch('/referral/accept', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Referral accepted on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+// ART Functions
+async function getARTSession() {
+    const id = document.getElementById('searchArtId').value;
+    const result = document.getElementById('artSearchResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Loading ART session...';
+    try {
+        const res = await fetch('/art/session/' + id);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        const timeline = data.timeline.map(t => `
+            <div class="history-item">
+                <strong>${t.step}</strong> — ${t.by} — ${new Date(t.timestamp).toLocaleString()}
+                <br><small>${t.note}</small>
+            </div>`).join('');
+        result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>
+            <p><span class="label">Session ID:</span> ${data.sessionId} <span class="badge" style="background:#9c27b0">🔒 ART Restricted</span></p>
+            <p><span class="label">Patient:</span> ${data.patientName}</p>
+            <p><span class="label">Date:</span> ${data.date}</p>
+            <p><span class="label">Status:</span> ${data.status}</p>
+            ${data.vitals ? `<p><span class="label">Vitals:</span> Weight: ${data.vitals.weight}kg | BP: ${data.vitals.bloodPressure} | Pulse: ${data.vitals.pulse}</p>` : ''}
+            ${data.cd4Count ? `<p><span class="label">CD4:</span> ${data.cd4Count} | <span class="label">Viral Load:</span> ${data.viralLoad} | <span class="label">WHO Stage:</span> ${data.whoStage}</p>` : ''}
+            ${data.arvRegimen ? `<p><span class="label">ARV:</span> ${data.arvRegimen.regimen} (${data.arvRegimen.regimenLine})</p>` : ''}
+            ${data.adherence ? `<p><span class="label">Adherence:</span> ${data.adherence.adherenceLevel} | Missed: ${data.adherence.missedDoses}</p>` : ''}
+            <p><span class="label">Timeline:</span></p>${timeline}`;
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function createARTSession() {
+    const result = document.getElementById('createArtResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Opening ART session...';
+    const body = {
+        sessionId: document.getElementById('artSessionId').value,
+        patientId: document.getElementById('artPatientId').value,
+        patientName: document.getElementById('artPatientName').value,
+        date: document.getElementById('artDate').value,
+        clinicalSessionId: document.getElementById('artClinicalSessionId').value
+    };
+    try {
+        const res = await fetch('/art/session', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ ART session created on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function recordARTVitals() {
+    const result = document.getElementById('artVitalsResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Recording vitals...';
+    const body = {
+        sessionId: document.getElementById('artVitalsId').value,
+        weight: document.getElementById('artWeight').value,
+        bloodPressure: document.getElementById('artBP').value,
+        pulse: document.getElementById('artPulse').value,
+        temperature: document.getElementById('artTemp').value
+    };
+    try {
+        const res = await fetch('/art/vitals', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ ART vitals recorded!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function recordARTLabs() {
+    const result = document.getElementById('artLabResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Recording lab results...';
+    const body = {
+        sessionId: document.getElementById('artLabId').value,
+        cd4Count: document.getElementById('cd4Count').value,
+        viralLoad: document.getElementById('viralLoad').value,
+        whoStage: document.getElementById('whoStage').value
+    };
+    try {
+        const res = await fetch('/art/labs', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Lab results recorded!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function recordARVRegimen() {
+    const result = document.getElementById('artRegimenResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Recording regimen...';
+    const body = {
+        sessionId: document.getElementById('artRegimenId').value,
+        regimen: document.getElementById('arvRegimen').value,
+        regimenLine: document.getElementById('regimenLine').value,
+        startDate: document.getElementById('arvStartDate').value
+    };
+    try {
+        const res = await fetch('/art/regimen', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ ARV regimen recorded!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function recordAdherence() {
+    const result = document.getElementById('artAdherenceResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Recording adherence...';
+    const body = {
+        sessionId: document.getElementById('artAdherenceId').value,
+        adherenceLevel: document.getElementById('adherenceLevel').value,
+        missedDoses: document.getElementById('missedDoses').value,
+        reason: document.getElementById('missedReason').value
+    };
+    try {
+        const res = await fetch('/art/adherence', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Adherence recorded!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function recordCounselling() {
+    const result = document.getElementById('artCounselResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Recording counselling...';
+    const body = {
+        sessionId: document.getElementById('artCounselId').value,
+        counsellingType: document.getElementById('counsellingType').value,
+        notes: document.getElementById('counselNotes').value,
+        nextVisit: document.getElementById('artNextVisit').value
+    };
+    try {
+        const res = await fetch('/art/counselling', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ ART session completed on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+// Consent Functions
+async function getConsentRecord() {
+    const id = document.getElementById('consentPatientId').value;
+    const result = document.getElementById('consentViewResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Loading consent record...';
+    try {
+        const res = await fetch('/consent/' + id);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        const accessList = data.permanentAccess.length > 0 ?
+            data.permanentAccess.map(a => `<div class="history-item">✅ ${a.staffName} — ${a.department} — Since: ${new Date(a.grantedAt).toLocaleDateString()}</div>`).join('') :
+            '<p style="color:#999">No permanent access granted yet</p>';
+        const accessLog = data.accessLog.slice(-5).reverse().map(l => `
+            <div class="history-item">
+                ${l.type} — ${new Date(l.timestamp).toLocaleString()}
+                <br><small>${l.note || ''}</small>
+            </div>`).join('');
+        result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>
+            <p><span class="label">Patient:</span> ${data.name} <span class="badge">🔐 Consent Active</span></p>
+            <p><span class="label">QR Code:</span> ${data.qrCode}</p>
+            <p><span class="label">Registered:</span> ${new Date(data.registeredAt).toLocaleString()}</p>
+            <p><span class="label">Settings:</span></p>
+            <p>• General QR Required: ${data.consentSettings.requireQRForGeneral ? '✅ Yes' : '❌ No'}</p>
+            <p>• ART QR Required: ${data.consentSettings.requireQRForART ? '✅ Yes' : '❌ No'}</p>
+            <p>• Emergency Access: ${data.consentSettings.allowEmergencyAccess ? '✅ Allowed' : '❌ Blocked'}</p>
+            <p><span class="label">Permanent Access Granted To:</span></p>${accessList}
+            <p><span class="label">Recent Access Log:</span></p>${accessLog}`;
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function registerConsent() {
+    const result = document.getElementById('regConsentResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Registering patient...';
+    const body = {
+        patientId: document.getElementById('regPatientId').value,
+        name: document.getElementById('regPatientName').value,
+        dob: document.getElementById('regPatientDob').value
+    };
+    try {
+        const res = await fetch('/consent/register', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = `
+                    <button class="btn" style="margin-top:10px;background:#9c27b0" onclick="viewPatientHistory('${data.patientId}')">📋 View Full History</button>✅ Patient registered!<br>
+            <strong>QR Code: ${data.qrCode}</strong><br>
+            <p style="font-size:12px;margin-top:5px">Print this QR code and give to patient. They will use it to verify access to their records.</p>`;
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function grantAccess() {
+    const result = document.getElementById('grantResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Granting access...';
+    const body = {
+        patientId: document.getElementById('grantPatientId').value,
+        staffId: document.getElementById('grantStaffId').value,
+        staffName: document.getElementById('grantStaffName').value,
+        department: document.getElementById('grantDepartment').value
+    };
+    try {
+        const res = await fetch('/consent/grant', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Access granted and recorded on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+
+async function revokeAccess() {
+    const result = document.getElementById('revokeResult');
+    result.style.display = 'block';
+    result.className = 'result';
+    result.innerHTML = 'Revoking access...';
+    const body = {
+        patientId: document.getElementById('revokePatientId').value,
+        staffId: document.getElementById('revokeStaffId').value
+    };
+    try {
+        const res = await fetch('/consent/revoke', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        result.className = 'result success';
+        result.innerHTML = '✅ Access revoked and recorded on blockchain!';
+    } catch(err) {
+        result.className = 'result error';
+        result.innerHTML = '❌ ' + err.message;
+    }
+}
+</script>
+<script>
+async function viewPatientHistory(patientId) {
+    const existingHistory = document.getElementById('patientHistory');
+    if (existingHistory) existingHistory.remove();
+
+    const historyDiv = document.createElement('div');
+    historyDiv.id = 'patientHistory';
+    historyDiv.className = 'card';
+    historyDiv.style.marginTop = '20px';
+    historyDiv.innerHTML = `
+        <h2>📋 Patient History — ${patientId}
+            <button class="btn" style="float:right;width:auto;padding:5px 15px;font-size:12px"
+                onclick="document.getElementById('patientHistory').remove()">✕ Close</button>
+        </h2>
+        <div id="historyContent" style="margin-top:15px">
+            <p style="color:#999">Loading history from blockchain...</p>
+        </div>`;
+
+    const patientsSection = document.getElementById('patients');
+    patientsSection.appendChild(historyDiv);
+
+    try {
+        const res = await fetch('/patient/' + patientId + '/history');
+        const sessions = await res.json();
+        const content = document.getElementById('historyContent');
+
+        if (sessions.length === 0) {
+            content.innerHTML = '<p style="color:#999">No sessions found for this patient</p>';
+            return;
+        }
+
+        content.innerHTML = sessions.map(s => `
+            <div style="border-left:4px solid ${
+                s.status === 'DISCHARGED' ? '#34a853' :
+                s.status === 'TRIAGE' ? '#fb8c00' : '#1a73e8'
+            };padding:15px;margin-bottom:15px;background:#f8f9fa;border-radius:5px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                    <strong>🏥 Session ${s.sessionId}</strong>
+                    <span class="badge" style="background:${
+                        s.status === 'DISCHARGED' ? '#34a853' :
+                        s.status === 'TRIAGE' ? '#fb8c00' : '#1a73e8'
+                    }">${s.status}</span>
+                </div>
+                <p style="font-size:13px;margin-top:5px">
+                    📅 ${new Date(s.createdAt).toLocaleDateString()} |
+                    👤 ${s.createdBy}
+                </p>
+                ${s.triage ? `<p style="font-size:13px">
+                    🩺 <strong>Chief Complaint:</strong> ${s.triage.chiefComplaint} |
+                    BP: ${s.triage.bloodPressure} | Temp: ${s.triage.temperature}°C
+                </p>` : ''}
+                ${s.consultation ? `<p style="font-size:13px">
+                    👨‍⚕️ <strong>Diagnosis:</strong> ${s.consultation.diagnosis}
+                </p>
+                <p style="font-size:13px">
+                    💊 <strong>Plan:</strong> ${s.consultation.treatmentPlan}
+                </p>` : ''}
+                ${s.prescriptions.length > 0 ? `<p style="font-size:13px">
+                    💊 <strong>Prescriptions:</strong>
+                    ${s.prescriptions.map(p => `${p.medicine} ${p.dosage}`).join(', ')}
+                </p>` : ''}
+                ${s.labOrders.length > 0 ? `<p style="font-size:13px">
+                    🔬 <strong>Lab Orders:</strong>
+                    ${s.labOrders.map(l => `${l.testName} (${l.status})`).join(', ')}
+                </p>` : ''}
+                ${s.discharge ? `<p style="font-size:13px">
+                    📤 <strong>Discharged:</strong> ${s.discharge.conditionAtDischarge} |
+                    Follow up: ${s.discharge.followUpDate}
+                </p>` : ''}
+                <details style="margin-top:10px">
+                    <summary style="cursor:pointer;font-size:12px;color:#1a73e8">
+                        View Full Timeline (${s.timeline.length} events)
+                    </summary>
+                    <div style="margin-top:10px">
+                        ${s.timeline.map(t => `
+                            <div style="font-size:12px;padding:5px;border-left:2px solid #1a73e8;margin:3px 0">
+                                <strong>${t.step}</strong> — ${t.by}<br>
+                                <span style="color:#999">${new Date(t.timestamp).toLocaleString()}</span> — ${t.note}
+                            </div>`).join('')}
+                    </div>
+                </details>
+            </div>`).join('');
+    } catch(err) {
+        document.getElementById('historyContent').innerHTML =
+            '<p style="color:#ea4335">❌ Error loading history: ' + err.message + '</p>';
+    }
+}
+</script>
+<script>
+function toggleAddPatient() {
+    const form = document.getElementById('addPatientForm');
+    const toggle = document.getElementById('addPatientToggle');
+    if (form.style.display === 'none') {
+        form.style.display = 'block';
+        toggle.innerHTML = '▲ Collapse';
+    } else {
+        form.style.display = 'none';
+        toggle.innerHTML = '▼ Expand';
+    }
+}
+</script>
+<script>
+function toggleSection(cardId, toggleId) {
+    const form = document.getElementById(cardId);
+    const toggle = document.getElementById(toggleId);
+    if (form.style.display === 'none') {
+        form.style.display = 'block';
+        toggle.innerHTML = '▲ Collapse';
+    } else {
+        form.style.display = 'none';
+        toggle.innerHTML = '▼ Expand';
+    }
+}
+</script>

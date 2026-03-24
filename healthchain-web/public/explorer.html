@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthChain DGH — Blockchain Explorer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #0a0e1a; color: #e0e0e0; }
+        .header { background: linear-gradient(135deg, #1a237e, #0d47a1); padding: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1a73e8; }
+        .header-left h1 { font-size: 22px; color: #64b5f6; }
+        .header-left p { font-size: 12px; color: #90caf9; margin-top: 3px; }
+        .header-right { text-align: right; }
+        .user-name { font-size: 14px; color: #64b5f6; }
+        .btn-back { background: rgba(100,181,246,0.2); color: #64b5f6; border: 1px solid #64b5f6; padding: 6px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; margin-right: 5px; }
+        .btn-logout { background: rgba(239,83,80,0.2); color: #ef5350; border: 1px solid #ef5350; padding: 6px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: #0d1117; border: 1px solid #1a73e8; border-radius: 8px; padding: 20px; text-align: center; }
+        .stat-card .number { font-size: 28px; font-weight: bold; color: #64b5f6; }
+        .stat-card .label { font-size: 12px; color: #90caf9; margin-top: 5px; }
+        .stat-card.green .number { color: #66bb6a; }
+        .stat-card.orange .number { color: #ffa726; }
+        .stat-card.purple .number { color: #ab47bc; }
+        .search-bar { background: #0d1117; border: 1px solid #1a73e8; border-radius: 8px; padding: 20px; margin-bottom: 20px; display: flex; gap: 10px; }
+        .search-bar input { flex: 1; background: #1a1f2e; border: 1px solid #1a73e8; color: #e0e0e0; padding: 10px 15px; border-radius: 5px; font-size: 14px; }
+        .search-bar input::placeholder { color: #546e7a; }
+        .search-bar button { background: #1a73e8; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
+        .search-bar button:hover { background: #1557b0; }
+        .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-btn { background: #0d1117; border: 1px solid #1a73e8; color: #64b5f6; padding: 6px 15px; border-radius: 20px; cursor: pointer; font-size: 12px; }
+        .filter-btn.active { background: #1a73e8; color: white; }
+        .explorer-card { background: #0d1117; border: 1px solid #1e2a3a; border-radius: 8px; padding: 20px; margin-bottom: 15px; }
+        .explorer-card h2 { color: #64b5f6; margin-bottom: 15px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .tx-item { border-left: 3px solid #1a73e8; padding: 12px 15px; margin-bottom: 8px; background: #0a0e1a; border-radius: 0 5px 5px 0; display: grid; grid-template-columns: auto 1fr auto; gap: 15px; align-items: center; }
+        .tx-item.patient { border-left-color: #42a5f5; }
+        .tx-item.supply { border-left-color: #66bb6a; }
+        .tx-item.insurance { border-left-color: #ffa726; }
+        .tx-item.auth { border-left-color: #ab47bc; }
+        .tx-icon { font-size: 24px; }
+        .tx-details { }
+        .tx-action { font-weight: bold; color: #e0e0e0; font-size: 14px; }
+        .tx-user { color: #64b5f6; font-size: 12px; margin-top: 2px; }
+        .tx-info { color: #546e7a; font-size: 12px; margin-top: 2px; }
+        .tx-time { text-align: right; color: #546e7a; font-size: 11px; white-space: nowrap; }
+        .tx-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; margin-top: 4px; }
+        .badge-patient { background: rgba(66,165,245,0.2); color: #42a5f5; }
+        .badge-supply { background: rgba(102,187,106,0.2); color: #66bb6a; }
+        .badge-insurance { background: rgba(255,167,38,0.2); color: #ffa726; }
+        .badge-auth { background: rgba(171,71,188,0.2); color: #ab47bc; }
+        .live-dot { width: 8px; height: 8px; background: #66bb6a; border-radius: 50%; display: inline-block; margin-right: 5px; animation: pulse 1s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        .empty { text-align: center; padding: 40px; color: #546e7a; }
+        .refresh-btn { background: rgba(102,187,106,0.2); color: #66bb6a; border: 1px solid #66bb6a; padding: 5px 12px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+        .chain-info { background: #0d1117; border: 1px solid #1e2a3a; border-radius: 8px; padding: 15px; margin-bottom: 20px; display: flex; gap: 20px; flex-wrap: wrap; }
+        .chain-stat { flex: 1; min-width: 150px; }
+        .chain-stat .label { font-size: 11px; color: #546e7a; text-transform: uppercase; }
+        .chain-stat .value { font-size: 14px; color: #64b5f6; margin-top: 3px; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <h1>⛓️ HealthChain DGH — Blockchain Explorer</h1>
+            <p>Restricted Access — Authorised Personnel Only</p>
+        </div>
+        <div class="header-right">
+            <div class="user-name" id="userName">Loading...</div>
+            <div style="margin-top:5px">
+                <button class="btn-back" onclick="window.location.href='/'">🏥 Main System</button>
+                <button class="btn-logout" onclick="logout()">🚪 Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="number" id="totalTx">0</div>
+                <div class="label">Total Transactions</div>
+            </div>
+            <div class="stat-card green">
+                <div class="number" id="patientTx">0</div>
+                <div class="label">Patient Records</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="number" id="supplyTx">0</div>
+                <div class="label">Supply Chain</div>
+            </div>
+            <div class="stat-card purple">
+                <div class="number" id="authTx">0</div>
+                <div class="label">Auth Events</div>
+            </div>
+        </div>
+
+        <!-- Chain Info -->
+        <div class="chain-info" id="chainInfo">
+            <div class="chain-stat">
+                <div class="label">Network</div>
+                <div class="value">mychannel</div>
+            </div>
+            <div class="chain-stat">
+                <div class="label">Consensus</div>
+                <div class="value">Hyperledger Fabric 2.4.9</div>
+            </div>
+            <div class="chain-stat">
+                <div class="label">Smart Contracts</div>
+                <div class="value">7 Deployed</div>
+            </div>
+            <div class="chain-stat">
+                <div class="label">Peers</div>
+                <div class="value">peer0.org1 | peer0.org2</div>
+            </div>
+            <div class="chain-stat">
+                <div class="label">Status</div>
+                <div class="value"><span class="live-dot"></span>LIVE</div>
+            </div>
+        </div>
+
+        <!-- Search -->
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Search by staff name, action, patient ID, module...">
+            <button onclick="searchTransactions()">🔍 Search</button>
+            <button onclick="loadActivities()" class="refresh-btn">🔄 Refresh</button>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterBy('all', this)">All</button>
+            <button class="filter-btn" onclick="filterBy('patient', this)">👤 Patient</button>
+            <button class="filter-btn" onclick="filterBy('supply', this)">💊 Supply</button>
+            <button class="filter-btn" onclick="filterBy('insurance', this)">📋 Insurance</button>
+            <button class="filter-btn" onclick="filterBy('auth', this)">🔐 Auth</button>
+        </div>
+
+        <!-- Transaction Feed -->
+        <div class="explorer-card">
+            <h2>
+                <span><span class="live-dot"></span>Transaction Feed</span>
+                <span style="font-size:12px;color:#546e7a" id="txCount">0 transactions</span>
+            </h2>
+            <div id="txFeed">
+                <div class="empty">Loading blockchain transactions...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allActivities = [];
+        let currentFilter = 'all';
+
+        async function loadUser() {
+            const res = await fetch('/me');
+            if (res.status === 401) { window.location.href = '/login.html'; return; }
+            const user = await res.json();
+            document.getElementById('userName').textContent = user.name + ' — ' + user.rank;
+        }
+
+        async function loadActivities() {
+            try {
+                const res = await fetch('/explorer/activities');
+                allActivities = await res.json();
+                updateStats();
+                renderTransactions(allActivities);
+            } catch(err) {
+                document.getElementById('txFeed').innerHTML =
+                    '<div class="empty">❌ Error loading transactions</div>';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalTx').textContent = allActivities.length;
+            document.getElementById('patientTx').textContent =
+                allActivities.filter(a => a.type === 'patient').length;
+            document.getElementById('supplyTx').textContent =
+                allActivities.filter(a => a.type === 'supply').length;
+            document.getElementById('authTx').textContent =
+                allActivities.filter(a => a.type === 'auth').length;
+        }
+
+        function renderTransactions(activities) {
+            const feed = document.getElementById('txFeed');
+            document.getElementById('txCount').textContent =
+                activities.length + ' transactions';
+
+            if (activities.length === 0) {
+                feed.innerHTML = '<div class="empty">No transactions found</div>';
+                return;
+            }
+
+            feed.innerHTML = activities.map(a => `
+                <div class="tx-item ${a.type}">
+                    <div class="tx-icon">${a.icon}</div>
+                    <div class="tx-details">
+                        <div class="tx-action">${a.action}</div>
+                        <div class="tx-user">👤 ${a.user}</div>
+                        <div class="tx-info">📋 ${a.details}</div>
+                        <span class="tx-badge badge-${a.type}">${a.type.toUpperCase()}</span>
+                    </div>
+                    <div class="tx-time">
+                        ${new Date(a.timestamp).toLocaleDateString()}<br>
+                        ${new Date(a.timestamp).toLocaleTimeString()}
+                    </div>
+                </div>`).join('');
+        }
+
+        function filterBy(type, el) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            if (type === 'all') {
+                renderTransactions(allActivities);
+            } else {
+                renderTransactions(allActivities.filter(a => a.type === type));
+            }
+        }
+
+        async function searchTransactions() {
+            const query = document.getElementById('searchInput').value;
+            if (!query) { loadActivities(); return; }
+            try {
+                const res = await fetch('/explorer/search/' + encodeURIComponent(query));
+                const results = await res.json();
+                renderTransactions(results);
+            } catch(err) {
+                console.error(err);
+            }
+        }
+
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchTransactions();
+        });
+
+        async function logout() {
+            await fetch('/logout');
+            window.location.href = '/login.html';
+        }
+
+        loadUser();
+        loadActivities();
+        setInterval(loadActivities, 30000);
+    </script>
+</body>
+</html>

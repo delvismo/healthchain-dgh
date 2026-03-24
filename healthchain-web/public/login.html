@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthChain DGH — Login</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f4f8; display: flex; flex-direction: column; min-height: 100vh; }
+        .header { background: #1a73e8; color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 28px; }
+        .header p { font-size: 14px; opacity: 0.8; }
+        .login-container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .login-card { background: white; border-radius: 10px; padding: 40px; width: 100%; max-width: 400px; box-shadow: 0 2px 20px rgba(0,0,0,0.1); }
+        .login-card h2 { color: #1a73e8; margin-bottom: 25px; text-align: center; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: #333; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        input:focus { outline: none; border-color: #1a73e8; }
+        .btn { background: #1a73e8; color: white; padding: 14px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; width: 100%; margin-top: 10px; }
+        .btn:hover { background: #1557b0; }
+        .error { background: #fce8e6; border-left: 4px solid #ea4335; padding: 12px; border-radius: 5px; margin-top: 15px; display: none; color: #c62828; }
+        .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
+        .role-hint { background: #e8f0fe; border-radius: 8px; padding: 15px; margin-bottom: 20px; font-size: 13px; }
+        .role-hint p { margin: 3px 0; color: #555; }
+        .role-hint strong { color: #1a73e8; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 HealthChain DGH</h1>
+        <p>Delvis General Hospital — Windhoek, Namibia</p>
+    </div>
+    <div class="login-container">
+        <div class="login-card">
+            <h2>🔐 Staff Login</h2>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Enter your username">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Enter your password">
+            </div>
+            <button class="btn" onclick="login()">Login to HealthChain DGH</button>
+            <div class="error" id="errorMsg"></div>
+        </div>
+    </div>
+    <div class="footer">
+        <p>HealthChain DGH — Blockchain Healthcare System — &copy; 2026 Delvis General Hospital</p>
+    </div>
+    <script>
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorMsg = document.getElementById('errorMsg');
+            errorMsg.style.display = 'none';
+            if (!username || !password) {
+                errorMsg.style.display = 'block';
+                errorMsg.innerHTML = '❌ Please enter username and password';
+                return;
+            }
+            try {
+                const res = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    if (data.user.role === 'superadmin' || data.user.access.includes('usermanagement')) { window.location.href = '/admin'; } else { window.location.href = '/dashboard'; }
+                } else {
+                    errorMsg.style.display = 'block';
+                    errorMsg.innerHTML = '❌ ' + data.message;
+                }
+            } catch(err) {
+                errorMsg.style.display = 'block';
+                errorMsg.innerHTML = '❌ Login failed. Please try again.';
+            }
+        }
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') login();
+        });
+    </script>
+</body>
+</html>

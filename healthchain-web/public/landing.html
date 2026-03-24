@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthChain DGH — Delvis General Hospital</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0d47a1, #1a73e8, #0d47a1);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container { max-width: 600px; width: 100%; text-align: center; }
+        .logo { font-size: 60px; margin-bottom: 10px; }
+        h1 { color: white; font-size: 32px; margin-bottom: 5px; }
+        .subtitle { color: #90caf9; font-size: 16px; margin-bottom: 5px; }
+        .location { color: #64b5f6; font-size: 14px; margin-bottom: 40px; }
+        .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px; }
+        .card {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 30px 20px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s;
+            display: block;
+        }
+        .card:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .card .icon { font-size: 40px; margin-bottom: 10px; }
+        .card h2 { color: white; font-size: 18px; margin-bottom: 5px; }
+        .card p { color: #90caf9; font-size: 13px; }
+        .footer { color: #64b5f6; font-size: 12px; margin-top: 20px; }
+        .badge {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: inline-block;
+            margin-bottom: 30px;
+        }
+        @media (max-width: 480px) {
+            .cards { grid-template-columns: 1fr; }
+            h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🏥</div>
+        <h1>HealthChain DGH</h1>
+        <p class="subtitle">Blockchain Healthcare System</p>
+        <p class="location">📍 Delvis General Hospital — Windhoek, Namibia</p>
+        <div class="badge">⛓️ Powered by Hyperledger Fabric</div>
+
+        <div class="cards">
+            <a href="/login.html" class="card">
+                <div class="icon">👨‍⚕️</div>
+                <h2>Staff Portal</h2>
+                <p>Doctors, Nurses, Pharmacists & Admin</p>
+            </a>
+            <a href="/patient-portal" class="card">
+                <div class="icon">👤</div>
+                <h2>Patient Portal</h2>
+                <p>View your medical records & history</p>
+            </a>
+            <a href="/explorer" class="card">
+                <div class="icon">⛓️</div>
+                <h2>Blockchain Explorer</h2>
+                <p>View all transactions on the blockchain</p>
+            </a>
+            <a href="/admin" class="card">
+                <div class="icon">👑</div>
+                <h2>Admin Panel</h2>
+                <p>System administration & monitoring</p>
+            </a>
+        </div>
+
+        <p class="footer">
+            🔒 Secured with HTTPS & Blockchain Technology<br>
+            © 2026 Delvis General Hospital — All rights reserved
+        </p>
+    </div>
+</body>
+</html>

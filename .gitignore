@@ -1,0 +1,8 @@
+**/node_modules/
+**/*.key
+**/*.pem
+wallet/
+*.tar.gz
+fabric-samples/
+builders/
+bin/

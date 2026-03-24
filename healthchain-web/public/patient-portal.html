@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthChain DGH — Patient Portal</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f4f8; min-height: 100vh; }
+        .header { background: linear-gradient(135deg, #1a73e8, #0d47a1); color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 26px; }
+        .header p { font-size: 13px; opacity: 0.85; margin-top: 5px; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+
+        /* Login */
+        #loginSection { display: flex; justify-content: center; align-items: center; min-height: 70vh; }
+        .login-card { background: white; border-radius: 15px; padding: 40px; width: 100%; max-width: 420px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        .login-card h2 { color: #1a73e8; margin-bottom: 10px; text-align: center; }
+        .login-card p { color: #666; font-size: 13px; text-align: center; margin-bottom: 25px; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-weight: bold; margin-bottom: 6px; color: #333; font-size: 13px; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        input:focus { outline: none; border-color: #1a73e8; }
+        .btn { background: #1a73e8; color: white; padding: 13px; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; width: 100%; margin-top: 5px; }
+        .btn:hover { background: #1557b0; }
+        .error-msg { background: #fce8e6; border-left: 4px solid #ea4335; padding: 10px; border-radius: 5px; margin-top: 15px; display: none; color: #c62828; font-size: 13px; }
+
+        /* Portal */
+        #portalSection { display: none; }
+        .portal-header { background: white; border-radius: 12px; padding: 20px 25px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; }
+        .portal-header h2 { color: #1a73e8; font-size: 18px; }
+        .portal-header p { color: #666; font-size: 13px; margin-top: 3px; }
+        .logout-btn { background: #fce8e6; color: #ea4335; border: 1px solid #ea4335; padding: 8px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 18px; background: white; border-radius: 8px; cursor: pointer; font-size: 13px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); color: #555; }
+        .tab.active { background: #1a73e8; color: white; }
+
+        /* Cards */
+        .card { background: white; border-radius: 12px; padding: 25px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .card h3 { color: #1a73e8; margin-bottom: 15px; font-size: 16px; border-bottom: 2px solid #e8f0fe; padding-bottom: 10px; }
+        .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        .info-row .key { color: #666; }
+        .info-row .val { font-weight: bold; color: #333; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; color: white; }
+        .badge-green { background: #34a853; }
+        .badge-orange { background: #fb8c00; }
+        .badge-blue { background: #1a73e8; }
+        .badge-red { background: #ea4335; }
+        .timeline-item { border-left: 3px solid #1a73e8; padding: 10px 15px; margin: 8px 0; background: #f8f9fa; border-radius: 0 8px 8px 0; font-size: 13px; }
+        .timeline-item.DISCHARGED { border-left-color: #34a853; }
+        .timeline-item.TRIAGE { border-left-color: #fb8c00; }
+        .session-card { background: #f8f9fa; border-radius: 10px; padding: 18px; margin-bottom: 15px; border: 1px solid #e0e0e0; }
+        .session-card h4 { color: #1a73e8; margin-bottom: 10px; }
+        .empty { text-align: center; padding: 30px; color: #999; font-size: 14px; }
+        .blockchain-badge { background: #e8f0fe; color: #1a73e8; padding: 5px 12px; border-radius: 20px; font-size: 11px; display: inline-block; margin-bottom: 15px; }
+        .access-item { padding: 10px; background: #f8f9fa; border-radius: 8px; margin-bottom: 8px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+        .log-item { padding: 8px 12px; border-left: 3px solid #1a73e8; margin-bottom: 6px; background: #f8f9fa; border-radius: 0 5px 5px 0; font-size: 12px; }
+        .claim-card { background: #f8f9fa; border-radius: 10px; padding: 18px; margin-bottom: 12px; border: 1px solid #e0e0e0; }
+        .referral-card { background: #f8f9fa; border-radius: 10px; padding: 18px; margin-bottom: 12px; border: 1px solid #e0e0e0; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 HealthChain DGH</h1>
+        <p>Patient Portal — Delvis General Hospital, Windhoek, Namibia</p>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginSection">
+        <div class="login-card">
+            <h2>🔐 Patient Login</h2>
+            <p>Login with your Patient ID and QR code provided at registration</p>
+            <div class="form-group">
+                <label>Patient ID</label>
+                <input type="text" id="loginPatientId" placeholder="e.g. P001">
+            </div>
+            <div class="form-group">
+                <label>QR Code</label>
+                <input type="text" id="loginQRCode" placeholder="e.g. DGH-P001-...">
+            </div>
+            <button class="btn" onclick="portalLogin()">🔐 Login to My Records</button>
+            <div class="error-msg" id="loginError"></div>
+            <p style="margin-top:20px;font-size:12px;color:#999;text-align:center">
+                Don't have a QR code? Please visit the reception desk at DGH.
+            </p>
+        </div>
+    </div>
+
+    <!-- PORTAL -->
+    <div id="portalSection">
+        <div class="container">
+            <div class="portal-header">
+                <div>
+                    <h2 id="portalName">Welcome!</h2>
+                    <p id="portalId"></p>
+                </div>
+                <button class="logout-btn" onclick="portalLogout()">🚪 Logout</button>
+            </div>
+
+            <div class="tabs">
+                <div class="tab active" onclick="showPortalTab('overview', this)">📋 My Records</div>
+                <div class="tab" onclick="showPortalTab('visits', this)">🏥 My Visits</div>
+                <div class="tab" onclick="showPortalTab('claims', this)">📋 Insurance</div>
+                <div class="tab" onclick="showPortalTab('referrals', this)">🔄 Referrals</div>
+                <div class="tab" onclick="showPortalTab('privacy', this)">🔐 My Privacy</div>
+            </div>
+
+            <!-- OVERVIEW -->
+            <div class="section active" id="overview">
+                <div class="card">
+                    <div class="blockchain-badge">⛓️ Verified on Blockchain</div>
+                    <h3>👤 My Medical Records</h3>
+                    <div id="overviewContent">
+                        <div class="empty">Loading your records...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VISITS -->
+            <div class="section" id="visits">
+                <div class="card">
+                    <div class="blockchain-badge">⛓️ Verified on Blockchain</div>
+                    <h3>🏥 My Visit History</h3>
+                    <div id="visitsContent">
+                        <div class="empty">Loading your visits...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CLAIMS -->
+            <div class="section" id="claims">
+                <div class="card">
+                    <div class="blockchain-badge">⛓️ Verified on Blockchain</div>
+                    <h3>📋 My Insurance Claims</h3>
+                    <div id="claimsContent">
+                        <div class="empty">Loading your claims...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REFERRALS -->
+            <div class="section" id="referrals">
+                <div class="card">
+                    <div class="blockchain-badge">⛓️ Verified on Blockchain</div>
+                    <h3>🔄 My Referrals</h3>
+                    <div id="referralsContent">
+                        <div class="empty">Loading your referrals...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRIVACY -->
+            <div class="section" id="privacy">
+                <div class="card">
+                    <div class="blockchain-badge">⛓️ Verified on Blockchain</div>
+                    <h3>🔐 My Privacy & Data Control</h3>
+                    <p style="font-size:13px;color:#666;margin-bottom:15px">
+                        See who has access to your records and your complete access history. Every access is permanently recorded on the blockchain.
+                    </p>
+                    <div id="privacyContent">
+                        <div class="empty">Loading your privacy settings...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function portalLogin() {
+            const patientId = document.getElementById('loginPatientId').value;
+            const qrCode = document.getElementById('loginQRCode').value;
+            const errorMsg = document.getElementById('loginError');
+            errorMsg.style.display = 'none';
+
+            if (!patientId || !qrCode) {
+                errorMsg.style.display = 'block';
+                errorMsg.innerHTML = '❌ Please enter your Patient ID and QR Code';
+                return;
+            }
+
+            try {
+                const res = await fetch('/portal/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ patientId, qrCode })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('loginSection').style.display = 'none';
+                    document.getElementById('portalSection').style.display = 'block';
+                    document.getElementById('portalName').textContent = 'Welcome, ' + data.patient.name + '!';
+                    document.getElementById('portalId').textContent = 'Patient ID: ' + data.patient.patientId + ' | Your records are secured on the blockchain';
+                    loadOverview();
+                } else {
+                    errorMsg.style.display = 'block';
+                    errorMsg.innerHTML = '❌ ' + data.message;
+                }
+            } catch(err) {
+                errorMsg.style.display = 'block';
+                errorMsg.innerHTML = '❌ Login failed. Please try again.';
+            }
+        }
+
+        async function portalLogout() {
+            await fetch('/portal/logout', { method: 'POST' });
+            window.location.reload();
+        }
+
+        function showPortalTab(tab, el) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            el.classList.add('active');
+            if (tab === 'visits') loadVisits();
+            if (tab === 'claims') loadClaims();
+            if (tab === 'referrals') loadReferrals();
+            if (tab === 'privacy') loadPrivacy();
+        }
+
+        async function loadOverview() {
+            try {
+                const res = await fetch('/portal/records');
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                document.getElementById('overviewContent').innerHTML = `
+                    <div class="info-row"><span class="key">Patient ID</span><span class="val">${data.patientId}</span></div>
+                    <div class="info-row"><span class="key">Full Name</span><span class="val">${data.name}</span></div>
+                    <div class="info-row"><span class="key">Date of Birth</span><span class="val">${data.dob}</span></div>
+                    <div class="info-row"><span class="key">Blood Type</span><span class="val">${data.bloodType}</span></div>
+                    <div class="info-row"><span class="key">Diagnosis</span><span class="val">${data.diagnosis}</span></div>
+                    <div class="info-row"><span class="key">Registered</span><span class="val">${new Date(data.createdAt).toLocaleDateString()}</span></div>`;
+            } catch(err) {
+                document.getElementById('overviewContent').innerHTML =
+                    '<div class="empty">❌ Could not load records: ' + err.message + '</div>';
+            }
+        }
+
+        async function loadVisits() {
+            const content = document.getElementById('visitsContent');
+            content.innerHTML = '<div class="empty">Loading visits...</div>';
+            try {
+                const res = await fetch('/portal/sessions');
+                const sessions = await res.json();
+                if (sessions.length === 0) {
+                    content.innerHTML = '<div class="empty">No visits recorded yet</div>';
+                    return;
+                }
+                content.innerHTML = sessions.reverse().map(s => `
+                    <div class="session-card">
+                        <h4>🏥 Visit on ${new Date(s.createdAt).toLocaleDateString()}
+                            <span class="badge ${s.status === 'DISCHARGED' ? 'badge-green' : 'badge-orange'}"
+                                style="float:right">${s.status}</span>
+                        </h4>
+                        ${s.triage ? `
+                        <div class="info-row"><span class="key">Chief Complaint</span><span class="val">${s.triage.chiefComplaint}</span></div>
+                        <div class="info-row"><span class="key">Vitals</span><span class="val">BP: ${s.triage.bloodPressure} | Temp: ${s.triage.temperature}°C | Pulse: ${s.triage.pulse}bpm</span></div>
+                        ` : ''}
+                        ${s.consultation ? `
+                        <div class="info-row"><span class="key">Diagnosis</span><span class="val">${s.consultation.diagnosis}</span></div>
+                        <div class="info-row"><span class="key">Treatment Plan</span><span class="val">${s.consultation.treatmentPlan}</span></div>
+                        <div class="info-row"><span class="key">Follow Up</span><span class="val">${s.consultation.followUpDate || 'Not specified'}</span></div>
+                        ` : ''}
+                        ${s.prescriptions.length > 0 ? `
+                        <div class="info-row"><span class="key">Prescriptions</span><span class="val">${s.prescriptions.map(p => p.medicine + ' ' + p.dosage).join(', ')}</span></div>
+                        ` : ''}
+                        ${s.labOrders.length > 0 ? `
+                        <div class="info-row"><span class="key">Lab Tests</span><span class="val">${s.labOrders.map(l => l.testName + ' (' + l.status + ')').join(', ')}</span></div>
+                        ` : ''}
+                        ${s.discharge ? `
+                        <div class="info-row"><span class="key">Discharged</span><span class="val">${s.discharge.conditionAtDischarge}</span></div>
+                        <div class="info-row"><span class="key">Instructions</span><span class="val">${s.discharge.dischargeInstructions}</span></div>
+                        ` : ''}
+                        <details style="margin-top:10px">
+                            <summary style="cursor:pointer;font-size:12px;color:#1a73e8">⛓️ View Blockchain Timeline</summary>
+                            <div style="margin-top:8px">
+                                ${s.timeline.map(t => `
+                                    <div class="timeline-item">
+                                        <strong>${t.step}</strong> — ${new Date(t.timestamp).toLocaleString()}
+                                        <br><small style="color:#666">${t.note}</small>
+                                    </div>`).join('')}
+                            </div>
+                        </details>
+                    </div>`).join('');
+            } catch(err) {
+                content.innerHTML = '<div class="empty">❌ ' + err.message + '</div>';
+            }
+        }
+
+        async function loadClaims() {
+            const content = document.getElementById('claimsContent');
+            content.innerHTML = '<div class="empty">Loading claims...</div>';
+            try {
+                const res = await fetch('/portal/claims');
+                const claims = await res.json();
+                if (claims.length === 0) {
+                    content.innerHTML = '<div class="empty">No insurance claims found</div>';
+                    return;
+                }
+                content.innerHTML = claims.map(c => `
+                    <div class="claim-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                            <strong>${c.claimId}</strong>
+                            <span class="badge ${c.status === 'APPROVED' ? 'badge-green' : c.status === 'REJECTED' ? 'badge-red' : 'badge-orange'}">${c.status}</span>
+                        </div>
+                        <div class="info-row"><span class="key">Provider</span><span class="val">${c.provider}</span></div>
+                        <div class="info-row"><span class="key">Treatment</span><span class="val">${c.treatment}</span></div>
+                        <div class="info-row"><span class="key">Amount</span><span class="val">N$${c.amount}</span></div>
+                        <div class="info-row"><span class="key">Submitted</span><span class="val">${new Date(c.submittedAt).toLocaleDateString()}</span></div>
+                        ${c.approvedBy ? `<div class="info-row"><span class="key">Approved By</span><span class="val">${c.approvedBy}</span></div>` : ''}
+                    </div>`).join('');
+            } catch(err) {
+                content.innerHTML = '<div class="empty">❌ ' + err.message + '</div>';
+            }
+        }
+
+        async function loadReferrals() {
+            const content = document.getElementById('referralsContent');
+            content.innerHTML = '<div class="empty">Loading referrals...</div>';
+            try {
+                const res = await fetch('/portal/referrals');
+                const referrals = await res.json();
+                if (referrals.length === 0) {
+                    content.innerHTML = '<div class="empty">No referrals found</div>';
+                    return;
+                }
+                content.innerHTML = referrals.map(r => `
+                    <div class="referral-card">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+                            <strong>${r.referralType === 'SURGICAL' ? '🏥 Surgical Referral' : '🔄 General Referral'}</strong>
+                            <span class="badge ${r.status === 'COMPLETED' ? 'badge-green' : r.status === 'ACCEPTED' ? 'badge-blue' : 'badge-orange'}">${r.status}</span>
+                        </div>
+                        <div class="info-row"><span class="key">Referred To</span><span class="val">${r.toSpecialty}</span></div>
+                        <div class="info-row"><span class="key">Referred By</span><span class="val">${r.fromDoctor}</span></div>
+                        <div class="info-row"><span class="key">Urgency</span><span class="val">${r.urgency}</span></div>
+                        <div class="info-row"><span class="key">Date</span><span class="val">${new Date(r.createdAt).toLocaleDateString()}</span></div>
+                        ${r.surgeryType ? `<div class="info-row"><span class="key">Surgery</span><span class="val">${r.surgeryType}</span></div>` : ''}
+                        ${r.appointmentDate ? `<div class="info-row"><span class="key">Appointment</span><span class="val">${r.appointmentDate}</span></div>` : ''}
+                    </div>`).join('');
+            } catch(err) {
+                content.innerHTML = '<div class="empty">❌ ' + err.message + '</div>';
+            }
+        }
+
+        async function loadPrivacy() {
+            const content = document.getElementById('privacyContent');
+            content.innerHTML = '<div class="empty">Loading privacy data...</div>';
+            try {
+                const res = await fetch('/portal/consent');
+                const data = await res.json();
+                if (data.error) throw new Error(data.error);
+                const accessList = data.permanentAccess.length > 0 ?
+                    data.permanentAccess.map(a => `
+                        <div class="access-item">
+                            <span>✅ <strong>${a.staffName}</strong> — ${a.department}</span>
+                            <span style="font-size:11px;color:#999">Since ${new Date(a.grantedAt).toLocaleDateString()}</span>
+                        </div>`).join('') :
+                    '<div class="empty">No permanent access granted</div>';
+                const recentLog = data.accessLog.slice(-10).reverse().map(l => `
+                    <div class="log-item">
+                        <strong>${l.type}</strong>
+                        ${l.staffName ? '— ' + l.staffName : ''}
+                        <span style="float:right;color:#999">${new Date(l.timestamp).toLocaleString()}</span>
+                        ${l.note ? '<br><span style="color:#666">' + l.note + '</span>' : ''}
+                    </div>`).join('');
+                content.innerHTML = `
+                    <div style="background:#e8f0fe;border-radius:8px;padding:15px;margin-bottom:20px">
+                        <p style="font-size:13px;color:#1a73e8">🔐 <strong>Your QR Code:</strong> ${data.qrCode}</p>
+                        <p style="font-size:12px;color:#555;margin-top:5px">Keep this code safe. It is required to access your medical records.</p>
+                    </div>
+                    <h4 style="color:#333;margin-bottom:10px">👥 Staff with Permanent Access</h4>
+                    ${accessList}
+                    <h4 style="color:#333;margin:20px 0 10px">📋 Recent Access Log (Last 10)</h4>
+                    <p style="font-size:12px;color:#666;margin-bottom:10px">Every time someone accesses your records, it is permanently recorded on the blockchain.</p>
+                    ${recentLog}`;
+            } catch(err) {
+                content.innerHTML = '<div class="empty">❌ ' + err.message + '</div>';
+            }
+        }
+
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') portalLogin();
+        });
+    </script>
+</body>
+</html>

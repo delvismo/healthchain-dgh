@@ -1,0 +1,15 @@
+{
+  "name": "consent",
+  "version": "1.0.0",
+  "main": "consent.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node consent.js"
+  },
+  "author": "Delvis Marimbu",
+  "license": "ISC",
+  "dependencies": {
+    "fabric-contract-api": "^2.2.3",
+    "fabric-shim": "^2.2.3"
+  }
+}
